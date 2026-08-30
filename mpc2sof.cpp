@@ -80,7 +80,7 @@ static void extract_name( char *name, const char *iline)
 const char *sof_header =
        "Name        |Tp      .       |Te      |q          |"
        "i  .      |Om .      |om .      |e         |"
-       "rms |n_o  |Tfirst  |Tlast   |Perts  |H .  |G . ^\n";
+       "rms |n_o  |U |Tfirst  |Tlast   |Perts  |H .  |G . ^\n";
 
 static void output_sof( const ELEMENTS *elem, char *obuff)
 {
@@ -143,8 +143,8 @@ int main( const int argc, const char **argv)
          extract_name( name, buff);
          snprintf_err( tbuff, 14, "%-13s", name);
          output_sof( &elem, tbuff + 13);
-         snprintf_append( tbuff, sizeof( tbuff), "%.4s %.5s ",
-                      buff + 137, buff + 117);         /* rms, number obs */
+         snprintf_append( tbuff, sizeof( tbuff), "%.4s %.5s %.1s  ",
+                      buff + 137, buff + 117, buff + 105);         /* rms, number obs, U */
          jd = get_time_from_string( 0., buff + 194, FULL_CTIME_YMD, NULL);
          if( !memcmp( buff + 132, "days", 4))
             jd -= atof( buff + 128);
@@ -209,6 +209,7 @@ int main( const int argc, const char **argv)
             snprintf( tbuff, 14, "%-12s ", name);
             output_sof( &elem, tbuff + 13);
             strcat( tbuff, "           ");    /* rms, number obs */
+            strcat( tbuff, "   ");            /* U (uncertainty; blank for comets) */
             strcat( tbuff, "                                     \n");     /* Tlast, perts, H, G */
             assert( strlen( tbuff) == reclen);
             memcpy( obuff + n_out * reclen, tbuff, reclen);
