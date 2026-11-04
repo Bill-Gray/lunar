@@ -776,17 +776,19 @@ static int process_ades_tag( char *obuff, ades2mpc_t *cptr, const int itag,
          }
          break;
       case ADES_band:
-         if( (*tptr == 'P' || *tptr == 'S')
-                           && strchr( "grizwy", tptr[1]) && tptr[1])
-            cptr->line[70] = tptr[1];     /* PanSTARRS or Sloan band */
-         else if( *tptr == 'A' && (tptr[1] == 'o' || tptr[1] == 'c'))
-            cptr->line[70] = tptr[1];   /* ATLAS Ao & Ac bands */
-         else if( *tptr == 'G' && (tptr[1] == 'b' || tptr[1] == 'r'))
-            cptr->line[70] = tptr[1];   /* Gaia b or r band */
-         else
-            cptr->line[70] = *tptr;
+         {         /* The 80-column passband code is the last character of */
+                   /* the ADES passband string,  with some exceptions. */
+         const char *exceptions[] = { "VVj", "VVR", "RRc", "RRj",
+                              "IIc", "BBj", "UUj", "GGb", "GGr" };
+         const size_t n_exceptions = sizeof( exceptions) / sizeof( exceptions[0]);
+
          assert( len > 0 && len < 4);    /* three-byte passcodes are allowed */
+         cptr->line[70] = name[len - 1];
+         for( size_t i = 0; i < n_exceptions; i++)
+            if( !strcmp( exceptions[i] + 1, name))
+               cptr->line[70] = exceptions[i][0];
          strcpy( cptr->passband, name);
+         }
          break;
       case ADES_mode:
          if( len == 3)
