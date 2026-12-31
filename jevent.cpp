@@ -64,7 +64,7 @@ EVENT
 
 const double speeds[4] = {203.488955432, 101.374724550, 50.317609110, 21.571071314};
 static char FAR *vsop_data;
-static int quiet = 0;
+static int verbose = 0;
 
 static void show_event( FILE *ofile, EVENT *e)
 {
@@ -74,7 +74,7 @@ static void show_event( FILE *ofile, EVENT *e)
 
    if( e->event_type & EVENT_UNSEEN)
       return;
-   full_ctime( buff, ut_jd, FULL_CTIME_FORMAT_HH_MM);
+   full_ctime( buff, ut_jd, FULL_CTIME_FORMAT_HH_MM | FULL_CTIME_YMD | FULL_CTIME_LEADING_ZEROES);
    fprintf( ofile, "sat %u: %s %s: %s\n", e->sat, event_str[e->event_type & 3],
               (e->event_type & EVENT_START) ? "start" : "end  ", buff);
 }
@@ -160,7 +160,7 @@ static unsigned find_events( unsigned sat_no, double t1, double t2, int viewpoin
             e[1].sat = sat_no;
             e[1].event_type = e[0].event_type;
             e[0].event_type |= EVENT_START;
-            if( !quiet)
+            if( verbose)
                {
                show_event( stdout, e);
                show_event( stdout, e + 1);
@@ -273,14 +273,15 @@ int main( int argc, char **argv)
       printf( "thirty days.  You can add on the following parameters:\n\n");
       printf( "   -d(#)     Calculate for (#) days instead of 30\n");
       printf( "   -f(name)  Put results in ASCII file (name) as well as on screen\n");
+      printf( "   -v        Verbose (show steps in computing events)\n");
       return( -2);
       }
    for( i = 0; i < (unsigned)argc; i++)
       if( argv[i][0] == '-')
          switch( argv[i][1])
             {
-            case 'q': case 'Q':
-               quiet = 1;
+            case 'v': case 'V':
+               verbose = 1;
                break;
             case 's': case 'S':
                sat_no = (unsigned)atoi( argv[i] + 2);
@@ -313,28 +314,29 @@ int main( int argc, char **argv)
       }
    t1 = (double)jd - .5 + atof( argv[1]);
    t2 = t1 + (double)n_days;
-   printf( "JD %f to %f\n", t1, t2);
+   if( verbose)
+      printf( "JD %f to %f\n", t1, t2);
    for( i = 0; i < 4; i++)
       if( sat_no & (1 << i))
          {
-         printf( "Sat %u from sun\n", i + 1);
+         if( verbose)
+            printf( "Sat %u from sun\n", i + 1);
          n_sun = find_events( i + 1, t1 - 1., t2 + 1., 0, e + n_events);
-         printf( "Sat %u from earth\n", i + 1);
+         if( verbose)
+            printf( "Sat %u from earth\n", i + 1);
          n_earth = find_events( i + 1, t1 - 1., t2 + 1., 1, e + n_events + n_sun);
-         printf( "Finding hidden events\n");
+         if( verbose)
+            printf( "Finding hidden events\n");
          _mark_hidden_events( e + n_events, n_sun + n_earth);
          n_events += n_earth + n_sun;
          }
-   printf( "Sorting %u events\n", n_events);
+   if( verbose)
+      printf( "Sorting %u events\n", n_events);
    _sort_events( e, n_events);
 
-   if( !quiet)
-      {
-      printf( "Final results:\n");
-      for( i = 0; i < n_events; i++)
-         if( e[i].t > t1 && e[i].t < t2)
-            show_event( stdout, e + i);
-      }
+   for( i = 0; i < n_events; i++)
+      if( e[i].t > t1 && e[i].t < t2)
+         show_event( stdout, e + i);
 
    if( ofile)
       {
