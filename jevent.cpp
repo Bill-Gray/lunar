@@ -228,7 +228,7 @@ static void _mark_hidden_events( EVENT *e, const int n_events)
          }
 }
 
-int main( const int argc, const char **argv)
+static int dummy_main( const int argc, const char **argv)
 {
    unsigned i;
    unsigned n_days = 30, sat_no = 15;
@@ -239,6 +239,7 @@ int main( const int argc, const char **argv)
    FILE *ofile = NULL, *data_file = NULL;
    FILE *vsop_file;
    int is_ut;
+   double hours_from_utc = 0.;
    char *vsop_tbuff;
 
    vsop_file = fopen( "vsop.bin", "rb");
@@ -274,9 +275,10 @@ int main( const int argc, const char **argv)
       printf( "   -d(#)     Calculate for (#) days instead of 30\n");
       printf( "   -f(name)  Put results in ASCII file (name) as well as on screen\n");
       printf( "   -v        Verbose (show steps in computing events)\n");
+      printf( "   -z(#)     Set time zone in hours from UTC\n");
       return( -2);
       }
-   for( i = 0; i < (unsigned)argc; i++)
+   for( i = 1; i < (unsigned)argc; i++)
       if( argv[i][0] == '-')
          switch( argv[i][1])
             {
@@ -288,6 +290,9 @@ int main( const int argc, const char **argv)
                break;
             case 'd': case 'D':
                n_days = (unsigned)atoi( argv[i] + 2);
+               break;
+            case 'z': case 'Z':
+               hours_from_utc = fmod( atof( argv[i] + 2), 24.);
                break;
             case 'f': case 'F':
                ofile = fopen( argv[i] + 2, "wb");
@@ -312,6 +317,7 @@ int main( const int argc, const char **argv)
       printf( "Date string '%s' was not understood\n", argv[1]);
       return( -1);
       }
+   t1 -= hours_from_utc / 24.;
    t2 = t1 + (double)n_days;
    if( verbose)
       printf( "JD %f to %f\n", t1, t2);
@@ -335,7 +341,11 @@ int main( const int argc, const char **argv)
 
    for( i = 0; i < n_events; i++)
       if( e[i].t > t1 && e[i].t < t2)
+         {
+         e[i].t += hours_from_utc / 24.;
          show_event( stdout, e + i);
+         e[i].t -= hours_from_utc / 24.;
+         }
 
    if( ofile)
       {
@@ -365,3 +375,53 @@ int main( const int argc, const char **argv)
       }
    return( 0);
 }
+
+#ifndef CGI_VERSION
+int main( const int argc, const char **argv)
+{
+   return( dummy_main( argc, argv));
+}
+#else
+
+#include "cgi_func.h"
+
+int main( void)
+{
+   int rval, n_days = 0;
+   double hours_from_utc = 0;
+   char field[30], buff[100], time_string[100], tz_string[10];
+   const char *argv[5];
+
+   printf( "Content-type: text/html\n\n");
+   printf( "<pre>");
+   avoid_runaway_process( 300);
+   rval = initialize_cgi_reading( );
+   if( rval <= 0)
+      {
+      printf( "<p> <b> CGI data reading failed : error %d </b>", rval);
+      printf( "This isn't supposed to happen.</p>\n");
+      return( 0);
+      }
+   while( !get_cgi_data( field, buff, NULL, sizeof( buff)))
+      {
+      if( !strcmp( field, "time"))
+         strcpy( time_string, buff);
+      else if( !strcmp( field, "days"))
+         n_days = atoi( buff);
+      else if( !strcmp( field, "tz"))
+         hours_from_utc = atof( buff);
+      }
+   if( n_days < 1)
+      n_days = 1;
+   if( n_days > 400)
+      n_days = 400;
+   sprintf( buff, "-d%d", n_days);
+   snprintf( tz_string, sizeof( tz_string), "-z%.1f", hours_from_utc);
+   argv[0] = NULL;
+   argv[1] = time_string;
+   argv[2] = buff;
+   argv[3] = tz_string;
+   argv[4] = NULL;
+   return( dummy_main( 4, argv));
+}
+#endif
