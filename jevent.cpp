@@ -230,7 +230,7 @@ static void _mark_hidden_events( EVENT *e, const int n_events)
 
 int main( int argc, char **argv)
 {
-   unsigned i, julian = 0;
+   unsigned i;
    unsigned n_days = 30, sat_no = 15;
    unsigned max_events;
    unsigned n_events = 0, n_sun, n_earth;
@@ -263,15 +263,14 @@ int main( int argc, char **argv)
    fclose( vsop_file);
    free( vsop_tbuff);
 
-   if( argc < 4)
+   if( argc < 2)
       {
-      printf( "JEVENT calculates Jovian satellite events (transits, eclipses,\n");
+      printf( "'jevent' calculates Jovian satellite events (transits, eclipses,\n");
       printf( "shadows,  occultations) as seen from Earth.  It requires, as a\n");
-      printf( "minimum,  a day,  month,  and year.  Given,  say,  the command\n");
-      printf( "\nJEVENT 18 4 1993\n\n");
-      printf( "JEVENT will calculate all events from 18 Apr 1993 for the next\n");
+      printf( "minimum,  a starting date.  Given,  say,  the command\n");
+      printf( "\n./jevent 1993-apr-18\n\n");
+      printf( "'jevent' will calculate all events from 18 Apr 1993 for the next\n");
       printf( "thirty days.  You can add on the following parameters:\n\n");
-      printf( "   -j        Use Julian calendar\n");
       printf( "   -d(#)     Calculate for (#) days instead of 30\n");
       printf( "   -f(name)  Put results in ASCII file (name) as well as on screen\n");
       return( -2);
@@ -280,9 +279,6 @@ int main( int argc, char **argv)
       if( argv[i][0] == '-')
          switch( argv[i][1])
             {
-            case 'j': case 'J':
-               julian = 1;
-               break;
             case 'q': case 'Q':
                quiet = 1;
                break;
@@ -309,7 +305,12 @@ int main( int argc, char **argv)
    e = (EVENT *)calloc( max_events, sizeof( EVENT));
    if( !e)
       return( -1);
-   jd = dmy_to_day( 0, atoi( argv[2]), atol( argv[3]), (int)julian);
+   jd = get_time_from_string( 0., argv[1], 0, NULL);
+   if( jd < 2400000.)
+      {
+      printf( "Date string '%s' was not understood\n", argv[1]);
+      return( -1);
+      }
    t1 = (double)jd - .5 + atof( argv[1]);
    t2 = t1 + (double)n_days;
    printf( "JD %f to %f\n", t1, t2);
