@@ -228,17 +228,17 @@ static void _mark_hidden_events( EVENT *e, const int n_events)
          }
 }
 
-int main( int argc, char **argv)
+int main( const int argc, const char **argv)
 {
    unsigned i;
    unsigned n_days = 30, sat_no = 15;
    unsigned max_events;
    unsigned n_events = 0, n_sun, n_earth;
    double t1, t2;
-   long jd;
    EVENT *e;
    FILE *ofile = NULL, *data_file = NULL;
    FILE *vsop_file;
+   int is_ut;
    char *vsop_tbuff;
 
    vsop_file = fopen( "vsop.bin", "rb");
@@ -306,13 +306,12 @@ int main( int argc, char **argv)
    e = (EVENT *)calloc( max_events, sizeof( EVENT));
    if( !e)
       return( -1);
-   jd = get_time_from_string( 0., argv[1], 0, NULL);
-   if( jd < 2400000.)
+   t1 = get_time_from_string( current_jd( ), argv[1], 0, &is_ut);
+   if( is_ut < 0)
       {
       printf( "Date string '%s' was not understood\n", argv[1]);
       return( -1);
       }
-   t1 = (double)jd - .5 + atof( argv[1]);
    t2 = t1 + (double)n_days;
    if( verbose)
       printf( "JD %f to %f\n", t1, t2);
