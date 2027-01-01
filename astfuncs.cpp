@@ -93,29 +93,19 @@ to the direction of perihelion. */
 void setup_orbit_vectors( ELEMENTS DLLPTR *e)
 {
    const double sin_incl = sin( e->incl), cos_incl = cos( e->incl);
-   double FAR *vec = e->perih_vec;
-   double vec_len;
-   double up[3];
-   unsigned i;
+   const double sin_asc  = sin( e->asc_node), cos_asc = cos( e->asc_node);
+   const double sin_arg  = sin( e->arg_per),  cos_arg = cos( e->arg_per);
 
    e->minor_to_major = sqrt( fabs( 1. - e->ecc * e->ecc));
-   e->lon_per = e->asc_node + atan2( sin( e->arg_per) * cos_incl,
-                                       cos( e->arg_per));
+   e->lon_per = e->asc_node + atan2( sin_arg * cos_incl, cos_arg);
 
-   vec[0] = cos( e->lon_per) * cos_incl;
-   vec[1] = sin( e->lon_per) * cos_incl;
-   vec[2] = sin_incl * sin( e->lon_per - e->asc_node);
-   vec_len = sqrt( cos_incl * cos_incl + vec[2] * vec[2]);
-   if( cos_incl < 0.)      /* for retrograde cases, make sure */
-      vec_len *= -1.;      /* 'vec' has correct orientation   */
-   for( i = 0; i < 3; i++)
-      vec[i] /= vec_len;
-            /* 'up' is a vector perpendicular to the plane of the orbit */
-   up[0] =  sin( e->asc_node) * sin_incl;
-   up[1] = -cos( e->asc_node) * sin_incl;
-   up[2] = cos_incl;
+   e->perih_vec[0] =  cos_asc * cos_arg - sin_asc * sin_arg * cos_incl;
+   e->perih_vec[1] =  sin_asc * cos_arg + cos_asc * sin_arg * cos_incl;
+   e->perih_vec[2] =  sin_arg * sin_incl;
 
-   vector_cross_product( e->sideways, up, vec);
+   e->sideways[0]  = -cos_asc * sin_arg - sin_asc * cos_arg * cos_incl;
+   e->sideways[1]  = -sin_asc * sin_arg + cos_asc * cos_arg * cos_incl;
+   e->sideways[2]  =  cos_arg * sin_incl;
 }
 
 void DLL_FUNC derive_quantities( ELEMENTS DLLPTR *e, const double gm)
